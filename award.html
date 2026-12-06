@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>デンパソン表彰｜デンパソン 2026</title>
+  <meta name="description" content="DenpaThon 2026 表彰（賞名 → 回す → 受賞チーム → 賞品）">
+  <meta name="theme-color" content="#EEEADB">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/zen-kaku-gothic-new-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/archivo-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/dm-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/poster.css">
+  <link rel="stylesheet" href="css/award.css">
+</head>
+<body>
+  <!-- 表彰用のページ（js/award.js）。来場者向けの抽選（index.html）とは別で、抽選の記録には触れない -->
+  <div id="stage" class="award" data-screen="idle" data-o="l">
+    <div id="panel">
+      <div id="screen-host"></div>
+    </div>
+
+    <!-- ロゴ：1.5秒長押しで準備画面へ（Esc でも戻れる） -->
+    <button id="logo" class="logo" type="button" aria-label="デンパソン表彰" data-testid="logo">
+      <svg class="logo-mark" viewBox="-300 -300 600 600" aria-hidden="true"><use href="#wheel" x="-300" y="-300" width="600" height="600"/></svg>
+      <span class="logo-text"><span class="jp">デンパソン 2026 / </span>DENPATHON 2026</span>
+    </button>
+  </div>
+
+  <div id="admin-root"></div>
+
+  <noscript><p style="padding:2rem;font-size:1.4rem">このページの利用には JavaScript が必要です。</p></noscript>
+  <script type="module" src="js/award.js"></script>
+</body>
+</html>

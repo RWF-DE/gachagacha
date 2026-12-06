@@ -42,7 +42,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir _site
-          cp index.html sw.js manifest.webmanifest _site/
+          cp index.html award.html sw.js manifest.webmanifest _site/
           cp -r css js fonts icons _site/
           touch _site/.nojekyll
       - name: Check sw.js PRECACHE (entries exist, none twice, no runtime file left out)

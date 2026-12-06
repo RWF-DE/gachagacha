@@ -395,6 +395,10 @@
 #result .prize { display: block; font-family: var(--f-disp); font-weight: 400; letter-spacing: -.045em; line-height: 1.1; color: var(--fg); white-space: nowrap; }
 #result .prize .pp { display: inline-block; white-space: nowrap; }
 #result .prize.multi { white-space: normal; }
+/* 名前を何行かに並べる（表彰でまとめて発表するとき。stage の r.prizeList）。列の間と行の高さは js/stage.js の LIST_GAP・LIST_LH と同じ */
+#result .prize.list { display: grid; grid-template-columns: repeat(var(--cols, 1), max-content); column-gap: 36px; line-height: 1.12; }
+#result .prize.list .li { display: block; width: max-content; }
+#result .prize.list .li small { font-size: .42em; letter-spacing: 0; margin-right: .5em; vertical-align: .3em; }
 /* パネル：.panel が窓（位置と大きさ）、.pin が本体（背景・余白・文字） */
 #result .panel { position: absolute; left: 40px; bottom: 130px; width: 610px; height: 210px; z-index: 3; }
 #result .panel .pin { position: absolute; inset: 0; background: var(--panelbg); color: var(--panelfg); padding: 26px 30px; }
@@ -624,6 +628,11 @@
 #stage.fast.playing #result { visibility: visible; animation: fadeIn 220ms linear both !important; }
 #stage.fast.playing .scr-wheel { animation: none; visibility: hidden; }
 #stage.fast.leaving #result { animation: none !important; }
+/* 結果カード下のパネルを後から出す（stage.holdPanel。表彰の「チーム名 → 賞品」）。.playing の演出より後から、同じ動きをかけ直す */
+#stage.panel-held #result .panel { visibility: hidden; }
+#stage.panel-in:not(.fast) #result .panel { overflow: hidden; animation: winU 550ms var(--ease-hard) both !important; }
+#stage.panel-in:not(.fast) #result .panel .pin { animation: winUi 550ms var(--ease-hard) both !important; }
+#stage.panel-in.fast #result .panel { animation: fadeIn 220ms linear both !important; }
 #stage.fast #result *::after, #stage.fast .scr-choose *::after { animation: none !important; content: none; display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .scr-choose .bigw .wm { animation: none; }

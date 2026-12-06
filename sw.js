@@ -3,7 +3,7 @@
 // - 本番中の強制リロードを避けるため skipWaiting は自動では呼ばない。
 //   スタッフ画面から {type:'SKIP_WAITING'} を受けたときだけ有効化する。
 // - ファイルを更新してデプロイするときは VERSION を上げること（上げないと古いキャッシュが使われ続ける）。
-const VERSION = 13;
+const VERSION = 14;
 const CACHE_PREFIX = 'yosoro-gacha-';
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -11,10 +11,12 @@ const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 const PRECACHE = [
   './',
   'index.html',
+  'award.html',
   'manifest.webmanifest',
   'css/tokens.css',
   'css/app.css',
   'css/poster.css',
+  'css/award.css',
   'fonts/dela-gothic-one.woff2',
   'fonts/zen-kaku-gothic-new-700.woff2',
   'fonts/archivo-900.woff2',
@@ -27,6 +29,7 @@ const PRECACHE = [
   'js/util.js',
   'js/ui.js',
   'js/app.js',
+  'js/award.js',
   'js/admin.js',
   'js/poster.js',
   'js/screens.js',

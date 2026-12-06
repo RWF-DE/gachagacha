@@ -10,8 +10,8 @@ const ROLES = ['paper', 'main', 'ink', 'accent'];
 const pick = (t) => Object.fromEntries(ROLES.map((k) => [k, t[k]]));
 const near = (a, b, eps = 0.01) => assert.ok(Math.abs(a - b) <= eps, `${a} ≒ ${b}`);
 
-test('プリセット：7つ・既定は yosoro・4色は #RRGGBB・名前がある', () => {
-  assert.deepEqual(Object.keys(THEMES), ['yosoro', 'wakaba', 'sakura', 'umi', 'yomatsuri', 'sumi', 'tetsukon']);
+test('プリセット：8つ・既定は yosoro・4色は #RRGGBB・名前がある', () => {
+  assert.deepEqual(Object.keys(THEMES), ['yosoro', 'wakaba', 'sakura', 'umi', 'yomatsuri', 'sumi', 'tetsukon', 'denpathon']);
   assert.equal(DEFAULT_THEME_ID, 'yosoro');
   for (const [id, t] of Object.entries(THEMES)) {
     assert.match(id, /^[a-z0-9-]{1,32}$/);
