@@ -1,0 +1,64 @@
+/* 表彰ページ（award.html / js/award.js）だけで使う見た目。演出そのものは css/poster.css のまま */
+
+/* 結果カードの左下：次へ進むボタン（来場者向けの「お渡し済み・OK」と同じ枠） */
+#result .staff .aw-next {
+  position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px; border: 3px solid var(--fg); background: transparent; color: var(--fg);
+  font-family: var(--f-body); font-weight: 700; font-size: 21px; letter-spacing: .04em; cursor: pointer;
+}
+#result .staff .aw-next small { font-family: var(--f-mono); font-weight: 500; font-size: 13px; letter-spacing: .08em; opacity: .7; }
+#result .staff .aw-next:active { background: var(--fg); color: var(--bg); }
+
+/* 「長い」演出（既定は優勝）の面。来場者向けは差し色一色の面だが、表彰では紙の面にして、差し色は賞名の影とハーフトーンだけに使う
+   （DenpaThon のロゴと同じ「黄の地・紺の字・桃は差し色」。差し色の面は文字が読みにくく、プロジェクターではさらに薄く映る）。
+   --htink はハーフトーンの点の色（js/stage.js の paintHalftone が読む）。演出の前に描いておく分も同じ色になるよう #stage.award に置く */
+#stage.award { --htink: var(--accent); }
+#stage.award.t-sponsor { --bg: var(--paper); --fg: var(--ink); --cat: var(--main);
+  --panelbg: var(--main); --panelfg: var(--paper); --stampbg: var(--accent); --stampfg: var(--paper); }
+#stage.award.t-sponsor #result .cat .chi { text-shadow: 6px 6px 0 var(--accent); }
+#stage.award.t-sponsor #result .sw i:nth-child(2) { background: var(--accent); }   /* 来場者向けは紙色（差し色の面の上で見せるため） */
+#stage.award.t-sponsor #card .big { color: var(--main); }                        /* 演出の途中の大きな賞名。紙色のままだと紙の面に溶ける */
+#stage.award.t-sponsor #card .big .chi { text-shadow: 9px 9px 0 var(--accent); }
+
+/* 結果カードのラベルは1つだけ（WINNER の横の和文は空にしている） */
+#stage.award #result .plabel span:empty { display: none; }
+
+/* 賞品のパネル（横置き）：来場者向けより広くして、賞品名を大きく出す。右下のスタンプ（左端は右から 365px 付近）には掛からない */
+#stage.award:not([data-o=p]) #result .panel { width: 720px; }
+
+/* 受賞の一覧（最後の画面） */
+.scr-award-end { background: var(--paper); }
+.scr-award-end .aw-end-main { position: absolute; left: 40px; right: 40px; top: 96px; bottom: 110px; display: flex; flex-direction: column; gap: 14px; }
+.scr-award-end h1 { font-family: var(--f-disp); font-weight: 400; font-size: 60px; line-height: 1.12; letter-spacing: -.03em; color: var(--ink); text-shadow: 5px 5px 0 var(--accent); }
+.aw-board { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr)); margin: 8px 0 0; padding: 0; list-style: none; border-bottom: 3px solid var(--ink); }
+.aw-board li { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center; border-top: 3px solid var(--ink); min-height: 0; }
+.aw-board .aw-k { font-family: var(--f-disp); font-weight: 400; font-size: 34px; letter-spacing: -.02em; color: var(--main); }
+.aw-board .aw-t { font-family: var(--f-disp); font-weight: 400; font-size: 34px; line-height: 1.2; letter-spacing: -.02em; display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.aw-board li:first-child .aw-t { font-size: 46px; }
+.scr-award-end .aw-end-back { position: absolute; left: 40px; bottom: 30px; width: 220px; }
+[data-o=p] .scr-award-end .aw-end-main { top: 110px; bottom: 120px; }
+[data-o=p] .scr-award-end h1 { font-size: 54px; }
+[data-o=p] .aw-board li { grid-template-columns: 1fr; gap: 6px; align-content: center; }
+
+/* 準備画面 */
+.aw-menu .aw-tbl td { vertical-align: top; }
+.aw-menu .aw-tbl .txt { min-width: 0; }
+.aw-menu .aw-tbl .aw-award { width: 8em; }
+.aw-menu .aw-tbl .sel { max-width: 11em; }
+.aw-menu .aw-tbl .aw-latin { width: 10em; font-family: var(--f-mono); text-transform: uppercase; }
+.aw-menu .aw-tbl .aw-team { max-width: 15em; }
+.aw-menu .aw-ops { white-space: nowrap; }
+.aw-menu .aw-join { width: 26px; height: 26px; margin-top: 10px; }
+.aw-menu tr.aw-joined td:first-child { box-shadow: inset 6px 0 0 var(--accent); }   /* 上とまとめた行（1回で一緒に発表） */
+.aw-menu .aw-ops .btn { min-height: 44px; padding: 4px 12px; margin-right: 6px; }
+.aw-prize, .aw-teams, .aw-json { width: 100%; min-width: 16em; padding: 6px 10px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-size: 17px; line-height: 1.4; resize: vertical; }
+.aw-teams { max-width: 28em; }
+.aw-json { font-family: var(--f-mono); font-size: 13px; min-width: min(36em, 70vw); }
+.aw-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.aw-check input { width: 24px; height: 24px; }
+.aw-warn { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.aw-warn p { margin: 0; }
+.aw-sum { margin: 0 0 10px; padding-left: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.aw-sum li { padding: 4px 0; border-bottom: 2px solid var(--ink); }
+.aw-sum li.past { opacity: .45; }
+.aw-sum small { color: var(--ink-soft); }

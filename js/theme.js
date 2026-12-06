@@ -15,6 +15,8 @@ export const THEMES = {
   yomatsuri: { label: '夜祭（紫×オレンジ）', paper: '#F1ECE0', main: '#5326B8', ink: '#160B2E', accent: '#E8561A' },
   sumi: { label: '墨（墨×紅）', paper: '#EFEDE6', main: '#222222', ink: '#000000', accent: '#E8293E' },
   tetsukon: { label: '鉄紺（鉄紺×黄丹）', paper: '#EDEBE3', main: '#1F3A68', ink: '#0B1424', accent: '#E15A17' },
+  // DenpaThon 2026 のロゴの黄・紺・桃。紺はロゴの字の色そのまま。条件を満たすよう、インクは紺を暗くし、桃は少しだけ暗くした（元は #F14C84）
+  denpathon: { label: 'デンパソン（黄×紺×桃）', paper: '#FCE76D', main: '#2A1E46', ink: '#1B132D', accent: '#E3477C' },
 };
 
 export const DEFAULT_THEME_ID = 'yosoro';

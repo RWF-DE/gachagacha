@@ -134,7 +134,7 @@
   - 状態：開催日の切替（設定の開催日。日ごとに別のくじ箱）、オフライン準備状況（SW制御中＋キャッシュ完了）、`storage.persisted()`、未確認抽選の有無、本数未定の景品の警告。
   - 在庫：当日・全日の景品別「初期／残り／出た数」、現在の確率（%）。残数の ±調整（理由つきでlogs記録）。
   - 景品・日程：開催日（名前・追加・最後の日の削除）、賞（名前・演出の系統・結果画面の欧文・追加・削除）、景品（名前・日別の初期本数・本数未定・追加・削除）。規則は `docs/CUSTOMIZE.md` §4.2（抽選のある景品は消せない・抽選が始まった日の初期本数は変えられず残数調整で・開催日は最後の日だけ消せる）。消せない行のボタンは押せない状態にして理由を出す。「保存する」は画面の下に固定し、押すまで何も書かない（未保存の変更は表示する）。
-  - イベント：名前と表示（ガチャ名・欧文名・イベント名・ロゴの文字・帯の文字・景品の呼び方）、配色（プリセット7つの見本をタップで即保存・即反映。カスタム4色は「適用」で保存し、コントラストの注意を出す）、回すもの（7つの見本をタップで即保存）、参加の方法（学生・一般の方・一般の方にアンケートを出すか・入口の見出しと補足）。変えた内容は、スタッフ画面を閉じるとプレイヤー画面に反映する（配色だけは、その場で見える）。
+  - イベント：名前と表示（ガチャ名・欧文名・イベント名・ロゴの文字・帯の文字・景品の呼び方）、配色（プリセット8つの見本をタップで即保存・即反映。カスタム4色は「適用」で保存し、コントラストの注意を出す）、回すもの（7つの見本をタップで即保存）、参加の方法（学生・一般の方・一般の方にアンケートを出すか・入口の見出しと補足）。変えた内容は、スタッフ画面を閉じるとプレイヤー画面に反映する（配色だけは、その場で見える）。
   - 設定：学籍番号ルール、効果音 ON/OFF・音量、PIN変更。
   - アンケート：「全日程／各開催日」の切替で、一般の抽選数・回答あり・未回答、Q1（既定は年齢）の分布（人数と％の横棒・選択肢の順）、Q2（既定はきっかけ）の人数と％（複数選択なので合計は100%超。分母は回答あり）、Q1×Q2 のクロス表（人数）。「集計をCSVで書き出す」で表示中の範囲の集計表を CSV 出力（スポンサー説明用）。選択肢が後で変わっても、履歴に残る旧選択肢は保存時のラベルで末尾に「旧選択肢」として出る。同じ画面の下の「質問と選択肢」で、見出し・短い名前・選択肢（追加・名前の変更・削除。既存の id は変えない）・注意書きを編集する。アンケートを使わない設定のときは、その旨を出し、これまでの記録のぶんを集計する。
   - 履歴：抽選一覧（新しい順、学籍番号は末尾以外マスク表示可）、未確認結果の再表示、確認済みにする。
@@ -168,7 +168,7 @@ css/poster.css           … プレイヤー画面すべて（各画面・シャ
 fonts/*.woff2, OFL-*.txt … Dela Gothic One / Zen Kaku Gothic New 700 / Archivo 900 / DM Mono 500（dev/build-fonts.py で生成）
 js/templates.js          … イベントのテンプレート（denpasai-2026 / generic）・アンケートの既定の選択肢・賞の欧文の既定（データだけ。何も import しない）
 js/profile.js            … config v2 の正規化（normalizeConfig）・入力の上限（LIMITS）・景品/日程の変更計画（planBoxSettings）・設定ファイルの書出し/検証・id の採番・入力検証の小さな道具（len / inRange / PRINTABLE / hasOwn。スタッフ画面も同じものを使う）（純粋関数。DOM・DBに触れない）
-js/theme.js              … 配色プリセット（THEMES 7つ）・resolveTheme・applyTheme（CSS 変数と theme-color）・contrast / contrastReport（applyTheme 以外は DOM に触れない）
+js/theme.js              … 配色プリセット（THEMES 8つ）・resolveTheme・applyTheme（CSS 変数と theme-color）・contrast / contrastReport（applyTheme 以外は DOM に触れない）
 js/motifs.js             … 回すもの（MOTIFS 7つ：図形の svg・呼び名・最初の向き）・getMotif・motifPreviewSvg（DOM に触れない）
 js/config.js, lottery.js, db.js  … 定数と既定の config（テンプレートを正規化したもの）・純粋関数・IndexedDB（演出と無関係）
 js/app.js                … 画面状態機械・抽選フロー（保存→演出）・スタッフOK・起動復旧・アイドル復帰・見た目の設定の反映（applyLook）
@@ -179,6 +179,7 @@ js/poster.js             … 回すもののシンボル（defsHtml）・ヘッ�
 js/perf.js               … ?perf=1 のときだけ出る rAF 間隔の計測表示（実機のカクつき確認用。測るのは主スレッドのフレームだけ。空転はコンポジタなので含まれない）
 js/sound.js              … 効果音（Web Audio 合成）
 js/admin.js, ui.js, util.js … スタッフ画面・初回セットアップ（admin.js）・共通UI・ユーティリティ
+js/award.js, css/award.css, award.html … 表彰ページ（賞名 → 回す → 受賞チーム → 賞品）。stage.js の演出だけを使い、db.js には触れない。設定は localStorage
 sw.js, manifest.webmanifest, icons/*
 tests/                   … node:test（lottery・survey・profile・theme・motifs・layout）と Playwright（db.browser.mjs＝実 IndexedDB での db.js の確認、e2e.mjs＝画面の E2E）
 dev/                     … build-fonts.py（フォント生成）, render-icons.mjs（アイコン書出し。--motif / --theme で別のイベント用の icon.svg も作れる）
@@ -203,6 +204,8 @@ stage.reset()             // 結果を畳んで待機の紙へ（退場が済ん
 stage.setDay(text)        // ヘッダの開催日（飾り。残数・確率は出さない）
 stage.setMotif(id)        // 回すもの（js/motifs.js）の差し替え。<symbol id="wheel"> の中身だけを替える（ロゴ・待機画面・抽選画面・結果の飾りが追従）。抽選画面の文言と最初の向きは、次に作る wheelScreen から変わる。演出中は呼ばない
 stage.setBrand(brand)     // 文言の差し替え（brand = config.brand の name / nameLatin / eventLabel / eventLatin / prizeWord）。結果カードの「PRIZE」ラベルとスタンプの下の欧文はすぐ、抽選画面・タイトルカードの文言は次に作るときから変わる。演出中は呼ばない
+stage.setCaptions(c)      // 結果カードの固定文言（PRIZE・抽選番号・下のパネルの文言）の差し替え。表彰ページ（js/award.js）だけが使う。渡した項目だけ替え、null で既定に戻す。演出中は呼ばない
+stage.holdPanel(on)       // 結果カード下のパネルを隠しておく／後から出す（表彰の「チーム名 → 賞品」）。reset() で解除
 // r = { tier:'sponsor'|'rare'|'sticker', categoryName, prizeName, label, categoryLatin? }
 ```
 
@@ -221,7 +224,7 @@ stage.setBrand(brand)     // 文言の差し替え（brand = config.brand の na
 
 - パレットは4つの役割：紙 `paper`（地）／主色 `main`（ワードマーク・主ボタン・面。紙色の文字を載せる）／インク `ink`（文字・罫線）／差し色 `accent`（版ズレの影・帯・「まわす」ボタン・スタンプ・協賛特別賞の面）。既定（よーそろ）は 紙 `#EEEADB`／群青 `#1A33E0`／インク紺 `#0A0E33`／信号赤 `#F23B20`。
   - CSS 変数は `--paper --main --ink --accent`（`css/tokens.css` の初期値がよーそろ）と、配色から作る `--ink-soft`（インクの 62%）・`--backdrop`（インクの 72%。ダイアログの背景）・`--main-rgb`（スタッフ画面のクロス表の濃淡 `rgba(var(--main-rgb), a)`）。`--danger` は配色に関係なく赤（`#F23B20` 固定。危険操作のボタンとスタッフ画面のエラー文字）。警告色 `#F7D9A8`・無効の地 `#D8D3C2` も固定。
-  - 配色はプリセット7つ（`js/theme.js THEMES`：よーそろ・若葉・桜・海・夜祭・墨・鉄紺）か、config の `theme.custom`（4色の `#RRGGBB`。あればプリセットより優先）。全プリセットが満たす条件：紙/主色 ≥ 4.5（主色の面に紙色の文字）、紙/差し色 ≥ 3.0（差し色の面に紙色の大きな文字）、インク/差し色 ≥ 4.5（協賛特別賞：差し色の面にインクの文字）、インク/紙 ≥ 12（本文）。`contrastReport(colors)` が条件ごとの比と合否を返す（カスタム色の警告用）。
+  - 配色はプリセット8つ（`js/theme.js THEMES`：よーそろ・若葉・桜・海・夜祭・墨・鉄紺・デンパソン）か、config の `theme.custom`（4色の `#RRGGBB`。あればプリセットより優先）。全プリセットが満たす条件：紙/主色 ≥ 4.5（主色の面に紙色の文字）、紙/差し色 ≥ 3.0（差し色の面に紙色の大きな文字）、インク/差し色 ≥ 4.5（協賛特別賞：差し色の面にインクの文字）、インク/紙 ≥ 12（本文）。`contrastReport(colors)` が条件ごとの比と合否を返す（カスタム色の警告用）。
   - 適用は `applyTheme(resolveTheme(config.theme))`：`<html>` の style に上の変数を書き、`<meta name="theme-color">` を紙色にする。JS・CSS に色を直書きしない（抽選画面のダイヤルの目盛り＝`--ink`・進捗の弧と針＝`--accent` は CSS、ハーフトーンの canvas はインクの色を引数で受けてキャッシュのキーに含める）。
   - **配色・回すもの・文言の差し替えは演出中に行わない。** `app.js applyLook` は `refresh()`（どの画面を出すより前）と、スタッフ画面を閉じた直後からだけ呼ぶ。スタッフ画面は、抽選の保存・空転中（state が `drawing`）と演出の最中（`revealing`。舵輪を回してから、スタッフのボタンが出るまで）には開けない（ロゴの長押しも効かない）。結果が出てスタッフのボタンを待つあいだは開ける。
 - 回すもの（`js/motifs.js`。7つ：舵輪・ガチャ玉・ガラポン・歯車・ルーレット・風車・さくら）：

@@ -163,7 +163,7 @@
   `css/tokens.css` の初期値は今の4色（よーそろ）。`--danger` は配色に関係なく赤（`#F23B20` 固定）。危険操作のボタンのほか、スタッフ画面のエラー文字・不合格の札・残数の予告の負の表示にも使う（§11）。
   スタッフ画面の警告色（`#F7D9A8`）・無効の地（`#D8D3C2`）も固定のまま。
 - `js/theme.js`
-  - `THEMES`（7つ。条件は同ファイル冒頭）、`resolveTheme(themeCfg)` → `{paper, main, ink, accent}`（custom > preset > yosoro）。
+  - `THEMES`（8つ。条件は同ファイル冒頭）、`resolveTheme(themeCfg)` → `{paper, main, ink, accent}`（custom > preset > yosoro）。
   - `applyTheme(colors)`：`document.documentElement` に `--paper --main --ink --accent`、派生の `--ink-soft`（ink の 62%）、`--backdrop`（ink の 72%）、
     `--main-rgb`（`"r, g, b"`。スタッフ画面のクロス表の濃淡）を設定し、`<meta name="theme-color">` を paper にする。よーそろの値なら今の見た目と同じ。
   - `contrast(a, b)`（WCAG の比）と `contrastReport(colors)`（`CONTRAST_RULES` ごとの `{key, label, ratio, min, ok}`。`ratio` は小数2桁に切り捨てる＝「4.50」と出たのに不合格、を避ける。`ok` は切り捨て前の値で判定）。

@@ -2,7 +2,7 @@
 //
 // 公開 API（app.js との境界）:
 //   const stage = createStage(stageEl, { sound, reducedMotion });
-//   stage.wheelScreen({ onBack }) : HTMLElement   舵輪の画面を作って返す（app.js が #screen-host に入れる）
+//   stage.wheelScreen({ onBack, heading? }) : HTMLElement   舵輪の画面を作って返す（app.js が #screen-host に入れる。heading は表彰用の見出し）
 //   stage.onTurn(cb)                              「回した」と判定したとき1回だけ cb（呼ぶ直前に自身を setInteractive(false)）
 //   stage.setInteractive(on)                      舵輪の操作可否
 //   stage.startSpin()                             保存待ちの間の空転を開始（入力の直後に呼ぶ）
@@ -15,6 +15,8 @@
 //   stage.setDay(text)                            ヘッダの開催日表示（飾り）
 //   stage.setMotif(id)                            回すもの（js/motifs.js）の差し替え。#wheel の中身だけを替える（ロゴ・待機画面・抽選画面・結果の飾りが全部追従）。演出中は呼ばない
 //   stage.setBrand(brand)                         ガチャ名・イベント名・「お宝」などの文言（config.brand）。結果カードの固定文言と、抽選画面・タイトルカードの文言に使う。演出中は呼ばない
+//   stage.setCaptions(c)                          結果カードの固定文言の差し替え（表彰用。award.js）。渡した項目だけ替える。null で既定に戻す。演出中は呼ばない
+//   stage.holdPanel(on)                           結果カード下のパネルを隠しておく（true）／出す（false。演出つき）。reset() で解除
 //   r = { tier:'sponsor'|'rare'|'sticker', categoryName, prizeName, label, categoryLatin? }
 //       categoryLatin = 結果のヘッダ中央とタイトルカードに出る賞の欧文（無ければ系統ごとの SPONSOR AWARD / RARE STICKER / STICKER）
 // ?fast=1 / prefers-reduced-motion では 1 秒未満の単純なフェードにする。
@@ -150,18 +152,29 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
     return s;
   }
 
-  function wheelScreen({ onBack } = {}) {
+  // heading（省略可）は表彰（award.js）用の見出し：{ em, after, line2, sub, button, step: [札, 文字], size: [横, 縦] }。sub は「/」で文節に分ける。
+  // 1行目は「em（強調）+ after」、2行目は line2（空なら1行）。省略したときは来場者向けの既定の文言。
+  function wheelScreen({ onBack, heading } = {}) {
     const el = document.createElement('section');
     el.className = 'scr scr-wheel';
     el.setAttribute('data-testid', 'screen-wheel');
     // 文言は回すものの呼び名（舵輪・ガチャ・ルーレット…）と景品の呼び方（お宝・景品…）から作る（docs/CUSTOMIZE.md §6）。
     // 色はダイヤルの目盛り・弧・針も含めて CSS（css/poster.css .dial）で決める。
     const noun = esc(motif.noun);
+    const hd = heading || null;
+    const stepHtml = hd?.step ? `<b>${esc(hd.step[0])}</b> ${esc(hd.step[1])}` : `<b>DRAW</b> ${esc(motif.stepLatin)}`;
+    const h2Html = hd   // line2 が空なら1行だけ
+      ? `<span class="ph"><em>${esc(hd.em ?? '')}</em>${esc(hd.after ?? '')}</span>${hd.line2 ? `<br><span class="ph">${esc(hd.line2)}</span>` : ''}`
+      : `<span class="ph">${noun}を回して、</span><br><span class="ph"><em>${esc(brand.prizeWord)}</em>を引こう！</span>`;
+    const subHtml = hd   // heading.sub は「/」で文節に分ける（文節の途中では折り返さない）
+      ? String(hd.sub || '').split('/').filter(Boolean).map((p) => `<span class="ph">${esc(p)}</span>`).join('')
+      : `<span class="ph">${noun}をぐるっと回すか、</span><q>タップでまわす</q><span class="ph">を押して</span><span class="ph">ください。</span>`;
+    const goLabel = esc(hd?.button || 'タップでまわす');
     el.innerHTML = `${metaHtml(esc(brandMid(brand)))}
-      <div class="step"><b>DRAW</b> ${esc(motif.stepLatin)}</div>
-      <h2><span class="ph">${noun}を回して、</span><br><span class="ph"><em>${esc(brand.prizeWord)}</em>を引こう！</span></h2>
-      <p class="sub"><span class="ph">${noun}をぐるっと回すか、</span><q>タップでまわす</q><span class="ph">を押して</span><span class="ph">ください。</span></p>
-      <button type="button" class="go" data-testid="spin-button"><span class="wipe"></span><span>タップでまわす</span><svg aria-hidden="true"><use href="#rot"/></svg></button>
+      <div class="step">${stepHtml}</div>
+      <h2>${h2Html}</h2>
+      <p class="sub">${subHtml}</p>
+      <button type="button" class="go" data-testid="spin-button"><span class="wipe"></span><span>${goLabel}</span><svg aria-hidden="true"><use href="#rot"/></svg></button>
       <div class="readout"><b data-deg>0</b>° / ${THRESHOLD_DEG}°</div>
       <div class="dial">
         <svg viewBox="-360 -360 720 720" aria-hidden="true">
@@ -173,11 +186,12 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
       </div>
       <button type="button" class="pbtn back" data-testid="back"><span>← 戻る</span></button>`;
     // 見出しは左の列（ダイヤルの左）に収める。長い呼び名のときだけ字を小さくする（収まるなら CSS の 60px / 54px のまま）
-    const hLines = [`${motif.noun}を回して、`, `${brand.prizeWord}を引こう！`];
-    const hl = headingSize(hLines, { base: 60, min: 40, maxW: 416, ls: -0.015 });
-    const hp = headingSize(hLines, { base: 54, min: 40, maxW: 740, ls: -0.015 });
-    if (hl < 60) el.style.setProperty('--h2-l', `${hl}px`);
-    if (hp < 54) el.style.setProperty('--h2-p', `${hp}px`);
+    // heading.size = [横置き, 縦置き] の字の大きさ（px）。省略時は CSS と同じ 60 / 54
+    const hLines = hd ? [`${hd.em ?? ''}${hd.after ?? ''}`, String(hd.line2 ?? '')].filter(Boolean) : [`${motif.noun}を回して、`, `${brand.prizeWord}を引こう！`];
+    const hl = headingSize(hLines, { base: hd?.size?.[0] ?? 60, min: 40, maxW: 416, ls: -0.015 });
+    const hp = headingSize(hLines, { base: hd?.size?.[1] ?? 54, min: 40, maxW: 740, ls: -0.015 });
+    if (hl !== 60) el.style.setProperty('--h2-l', `${hl}px`);
+    if (hp !== 54) el.style.setProperty('--h2-p', `${hp}px`);
 
     const wrap = el.querySelector('.wheelwrap');
     const svg = wrap.querySelector('.wm');
@@ -362,11 +376,15 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
   }
 
   // ---------- 結果の組み立て ----------
+  // r.prizeList（省略可）は表彰で何チームかをまとめて出すときの名前の並び：[{ text, note? }]（文字列でもよい）。2つ以上のときだけ使う
   function norm(r) {
     const tier = TIERS[r.tier] ? r.tier : 'sticker';
+    const list = Array.isArray(r.prizeList) && r.prizeList.length > 1
+      ? r.prizeList.map((x) => (typeof x === 'string' ? { text: x, note: '' } : { text: String(x?.text ?? ''), note: String(x?.note ?? '') }))
+      : null;
     return {
       tier, categoryName: String(r.categoryName ?? ''), prizeName: String(r.prizeName ?? ''), label: String(r.label ?? ''),
-      categoryLatin: String(r.categoryLatin ?? '').trim(),
+      categoryLatin: String(r.categoryLatin ?? '').trim(), prizeList: list,
     };
   }
 
@@ -428,7 +446,8 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
   }
 
   function fitPrize(text, base, maxW, maxH, minOne) {
-    prizeEl.classList.remove('multi', 'anywhere');
+    prizeEl.classList.remove('multi', 'anywhere', 'list');
+    prizeEl.style.removeProperty('--cols');
     prizeEl.style.width = '';
     prizeEl.textContent = text;
     prizeEl.style.fontSize = `${base}px`;
@@ -447,6 +466,34 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
       prizeEl.classList.add('anywhere');
       for (s = Math.min(base, 72); s >= 28; s -= 2) { prizeEl.style.fontSize = `${s}px`; if (fits()) break; }
     }
+  }
+
+  // 名前を何行かに並べる（表彰のまとめた発表）。1列と2列のうち、字が大きくなるほうにする。1つの名前は折り返さない
+  const LIST_GAP = 36;   // 列の間（css/poster.css の .prize.list と同じ）
+  const LIST_LH = 1.12;  // 行の高さ（同上）
+  function fitPrizeList(items, base, maxW, maxH) {
+    prizeEl.classList.remove('multi', 'anywhere');
+    prizeEl.classList.add('list');
+    prizeEl.style.width = `${maxW}px`;
+    prizeEl.replaceChildren(...items.map(({ text, note }) => {
+      const li = document.createElement('span');
+      li.className = 'li';
+      if (note) { const n = document.createElement('small'); n.textContent = note; li.append(n); }
+      li.append(document.createTextNode(text));
+      return li;
+    }));
+    prizeEl.style.fontSize = `${base}px`;
+    const widest = Math.max(1, ...[...prizeEl.children].map((c) => c.offsetWidth));   // .li は文字の幅（width: max-content）
+    let best = { cols: 1, fs: 0 };
+    for (const cols of [1, 2]) {
+      if (cols > items.length) break;
+      const rows = Math.ceil(items.length / cols);
+      const colW = (maxW - (cols - 1) * LIST_GAP) / cols;
+      const fs = Math.floor(base * Math.min(1, colW / widest, maxH / (rows * base * LIST_LH)));
+      if (fs > best.fs) best = { cols, fs };
+    }
+    prizeEl.style.setProperty('--cols', String(best.cols));
+    prizeEl.style.fontSize = `${Math.max(20, best.fs)}px`;
   }
 
   // タイトルカードの文字：幅と高さに収まる最大サイズ（賞の名称はスタッフが編集できるので固定値にしない）
@@ -478,7 +525,8 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
     const panelTop = H - (P ? 150 + 200 : 130 + 210);
     // 景品名（1行に収める。収まらなければ縮め、それでも小さすぎれば文節で折り返す）
     prizeWinEl.style.top = `${prizeTop}px`;
-    fitPrize(cur.prizeName, T.prize[k], W - 80, Math.max(90, panelTop - prizeTop - 24), P ? 58 : 66);
+    if (cur.prizeList) fitPrizeList(cur.prizeList, T.prize[k], W - 80, Math.max(90, panelTop - prizeTop - 24));
+    else fitPrize(cur.prizeName, T.prize[k], W - 80, Math.max(90, panelTop - prizeTop - 24), P ? 58 : 66);
     // 縦置きは余白が大きいので、見出し〜景品名のかたまりを上下の余白の中ほどに寄せる
     let dy = 0;
     if (P) {
@@ -498,14 +546,16 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
       htEl.style.height = '';
     }
     if (cur.tier === 'sponsor') paintHalftone(P ? W - 80 : 236, P ? 56 : Math.max(60, Math.min(168, ruleTop - 12 - 78)));
+    if (panelCustom) fitPanel();
   }
 
   // ハーフトーンは枠の大きさ・インクの色ごとに1回だけ canvas に描いて使い回す（描き直さない・演出中に再ラスタライズしない）。
-  // インクの色は配色の --ink（描くときに読む。配色が変わっても色がキーに入っているので古い絵を使わない）
+  // 点の色は --htink（表彰ページが差し色にする）、なければ配色の --ink（描くときに読む。配色が変わっても色がキーに入っているので古い絵を使わない）
   const htCache = new Map();
   function paintHalftone(bw, bh) {
     const scale = Math.min(3, (window.devicePixelRatio || 1) * (geo.s || 1));
-    const ink = getComputedStyle(stageEl).getPropertyValue('--ink').trim() || '#0A0E33';
+    const cs = getComputedStyle(stageEl);
+    const ink = cs.getPropertyValue('--htink').trim() || cs.getPropertyValue('--ink').trim() || '#0A0E33';
     const key = `${Math.round(bw)}x${Math.round(bh)}@${scale.toFixed(2)}|${ink}`;
     let c = htCache.get(key);
     if (!c) {
@@ -589,7 +639,7 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
       stageEl.classList.add('leaving');
       await new Promise((res) => setTimeout(res, 330));
     }
-    stageEl.classList.remove('playing', 'leaving', 't-sponsor', 't-rare', 't-sticker');
+    stageEl.classList.remove('playing', 'leaving', 't-sponsor', 't-rare', 't-sticker', 'panel-held', 'panel-in');
     stageEl.dataset.screen = 'idle';
     cur = null;
     staffEl.replaceChildren();
@@ -621,7 +671,7 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
     const next = { ...DEFAULT_BRAND };
     for (const k of BRAND_KEYS) if (typeof b?.[k] === 'string') next[k] = b[k];
     brand = next;
-    prizeLabelEl.textContent = brand.prizeWord && brand.prizeWord !== '景品' ? `${brand.prizeWord} / 景品` : '景品';
+    prizeLabelEl.textContent = captions.prizeLabel ?? (brand.prizeWord && brand.prizeWord !== '景品' ? `${brand.prizeWord} / 景品` : '景品');
     stampFootEl.textContent = brand.eventLatin;
     stampFootEl.hidden = !brand.eventLatin;
     // 長い欧文は円の中に収まるよう小さくする（13px の等幅＋字間 .14em で 1字およそ 9.6px）。使える幅は、いちばん小さい円（通常の系統：直径 230px）の
@@ -630,10 +680,69 @@ export function createStage(stageEl, { sound, reducedMotion = false } = {}) {
     stampFootEl.style.fontSize = fs < 13 ? `${fs}px` : '';
   }
 
+  // ---------- 結果カードの固定文言とパネル（表彰用。award.js から。来場者向けの app.js は呼ばない） ----------
+  // prizeLabel が null のときは setBrand の文言（「お宝 / 景品」）を使う。panelLines は1行ずつ（折り返さない。長ければ字を小さくする）
+  const CAPTIONS = {
+    prizeTag: 'PRIZE', prizeLabel: null, numTag: 'DRAW', stampLabel: '抽選番号',
+    panelTag: 'SHOW THIS SCREEN TO STAFF', panelLines: ['この画面のまま', 'スタッフにお見せください'],
+  };
+  let captions = { ...CAPTIONS };
+  let panelCustom = false;   // パネルの文字を替えたときだけ、収まりを測る（来場者向けの演出の頭で余計な測定をしない）
+  const prizeTagEl = $('#result .plabel b');
+  const numTagEl = $('#num small');
+  const stampLabelEl = $('#result .stamp .s1');
+  const panelTagEl = $('#result .panel small');
+  const panelTextEl = $('#result .panel p');
+
+  /** 渡した項目だけ替える（null を渡すと全部を既定に戻す）。演出中は呼ばない */
+  function setCaptions(c) {
+    captions = c === null ? { ...CAPTIONS } : { ...captions };
+    for (const k of Object.keys(CAPTIONS)) if (c && c[k] !== undefined) captions[k] = c[k];
+    prizeTagEl.textContent = captions.prizeTag;
+    if (captions.prizeLabel != null) prizeLabelEl.textContent = captions.prizeLabel; else setBrand(brand);
+    numTagEl.textContent = captions.numTag;
+    stampLabelEl.textContent = captions.stampLabel;
+    panelTagEl.textContent = captions.panelTag;
+    const lines = (Array.isArray(captions.panelLines) ? captions.panelLines : [captions.panelLines]).map((t) => String(t ?? ''));
+    panelTextEl.replaceChildren(...lines.map((t) => { const s = document.createElement('span'); s.textContent = t; return s; }));
+    panelTextEl.style.fontSize = '';
+    panelCustom = c !== null;
+    if (cur && panelCustom) fitPanel();
+  }
+
+  // パネルの文字を枠に収める：いちばん長い行と行数から、字の大きさを決める（既定の 42px / 縦置き 37px より大きくはしない）
+  function fitPanel() {
+    panelTextEl.style.fontSize = '';
+    const pin = panelTextEl.parentElement;
+    const cs = getComputedStyle(pin);
+    const base = parseFloat(getComputedStyle(panelTextEl).fontSize) || 42;
+    const availW = pin.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = pin.clientHeight - parseFloat(cs.paddingBottom) - panelTextEl.offsetTop;
+    if (!(availW > 0) || !(availH > 0)) return;
+    let widest = 0;
+    for (const s of panelTextEl.children) widest = Math.max(widest, s.scrollWidth);
+    const n = Math.max(1, panelTextEl.children.length);
+    const k = Math.min(1, widest > 0 ? availW / widest : 1, availH / (n * base * 1.25));
+    if (k < 1) panelTextEl.style.fontSize = `${Math.max(16, Math.floor(base * k))}px`;
+  }
+
+  /** パネルを隠しておく（演出の間も）／出す。表彰で「チーム名 → 賞品」と2段で見せるため */
+  function holdPanel(on) {
+    if (on) { stageEl.classList.add('panel-held'); stageEl.classList.remove('panel-in'); return; }
+    if (!stageEl.classList.contains('panel-held')) return;
+    stageEl.classList.remove('panel-held', 'panel-in');
+    if (!cur) return;
+    if (panelCustom) fitPanel();
+    void stageEl.offsetWidth;   // 同じ演出をもう一度かけ直すため
+    stageEl.classList.add('panel-in');
+  }
+
   return {
     wheelScreen,
     setMotif,
     setBrand,
+    setCaptions,
+    holdPanel,
     onTurn(cb) { turnCb = cb; },
     setInteractive,
     startSpin,
